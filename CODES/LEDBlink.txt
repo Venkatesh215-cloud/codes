@@ -1,0 +1,69 @@
+library IEEE;
+use IEEE.STD_LOGIC_1164.ALL;
+use IEEE.NUMERIC_STD.ALL;
+
+entity led_blink is
+    Port ( 
+        clk : in STD_LOGIC;           -- 100 MHz clock
+        reset : in STD_LOGIC;         -- Reset button
+        led : out STD_LOGIC_VECTOR (3 downto 0)  -- 4 LEDs
+    );
+end led_blink;
+
+architecture Behavioral of led_blink is
+    constant CLK_FREQ : integer := 100000000;  -- 100 MHz
+    constant BLINK_FREQ : integer := 1;        -- 1 Hz blink rate
+    constant COUNT_MAX : integer := CLK_FREQ / (2 * BLINK_FREQ) - 1;
+    
+    signal counter : unsigned(26 downto 0) := (others => '0');
+    signal blink_enable : std_logic := '0';
+    signal led_state : std_logic_vector(3 downto 0) := "0000";
+    
+begin
+    -- Clock divider process
+    clock_divider : process(clk, reset)
+    begin
+        if reset = '1' then
+            counter <= (others => '0');
+            blink_enable <= '0';
+        elsif rising_edge(clk) then
+            if counter = COUNT_MAX then
+                counter <= (others => '0');
+                blink_enable <= '1';
+            else
+                counter <= counter + 1;
+                blink_enable <= '0';
+            end if;
+        end if;
+    end process;
+    
+    -- LED control process
+    led_control : process(clk, reset)
+    begin
+        if reset = '1' then
+            led_state <= "0000";
+        elsif rising_edge(clk) then
+            if blink_enable = '1' then
+                led_state <= not led_state;  -- Toggle all LEDs
+            end if;
+        end if;
+    end process;
+    
+    led <= led_state;
+    
+end Behavioral;
+###############################################################################################################################################################
+
+
+
+# Clock constraint
+set_property -dict { PACKAGE_PIN E3    IOSTANDARD LVCMOS33 } [get_ports { clk }];
+create_clock -add -name sys_clk_pin -period 10.00 -waveform {0 5} [get_ports { clk }];
+
+# Reset button (BTN0)
+set_property -dict { PACKAGE_PIN D9    IOSTANDARD LVCMOS33 } [get_ports { reset }];
+
+set_property -dict { PACKAGE_PIN H5    IOSTANDARD LVCMOS33 } [get_ports { led[0]  }]; #IO_L24N_T3_35 Sch=led[4]
+set_property -dict { PACKAGE_PIN J5    IOSTANDARD LVCMOS33 } [get_ports { led[1] }]; #IO_25_35 Sch=led[5]
+set_property -dict { PACKAGE_PIN T9    IOSTANDARD LVCMOS33 } [get_ports { led[2] }]; #IO_L24P_T3_A01_D17_14 Sch=led[6]
+set_property -dict { PACKAGE_PIN T10   IOSTANDARD LVCMOS33 } [get_ports { led[3] }]; #IO_L24N_T3_A00_D16_14 Sch=led[7]
